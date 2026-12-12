@@ -32,6 +32,16 @@ function verifyLine(line: string): void {
   if (line.includes("\n") || line.trim().length === 0) {
     throw new Error("entry must be a single non-blank line");
   }
+  // R4 (independent review): the joke is arithmetic, so pin its numbers.
+  // The 9-minute deadline must stay shorter than the 47-minute restart,
+  // and the 12-minute loiter at 99% must fit inside that restart; the
+  // 40 unsaved tabs are the loss the popup cheerfully promises. If any
+  // element is edited away, fail loudly instead of shipping a weaker line.
+  for (const element of ["9 minutes", "take 47", "99% for 12", "40 unsaved tabs"]) {
+    if (!line.includes(element)) {
+      throw new Error(`champion element missing: ${element}`);
+    }
+  }
 }
 
 verifyLine(LINE);
