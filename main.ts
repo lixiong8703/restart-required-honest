@@ -21,26 +21,40 @@ import { mkdirSync, writeFileSync } from "node:fs";
 const LINE =
   "Restart required: deadline in 9 minutes? Perfect — I'll take 47, loiter at 99% for 12, and return your 40 unsaved tabs as strangers.";
 
-// Gate self-check, mirroring the house gate: /output/entry.txt must be
-// UTF-8 text of 1-199 characters, not only white space. The brief also
-// demands a single line, so reject any embedded newline.
+// Self-check before anything touches disk, in three passes: shape,
+// layout, then content. Shape mirrors the house gate (1-199 characters
+// of UTF-8 text); layout enforces the brief's single-line rule; content
+// pins the joke's arithmetic so a later edit cannot quietly defang it.
+const MIN_CHARS = 1;
+const MAX_CHARS = 199;
+
+// The four load-bearing beats, in reading order: a 9-minute deadline,
+// a 47-minute restart that swallows it, 12 of those minutes loitering
+// at 99%, and 40 unsaved tabs handed back unrecognizable. Lose any one
+// and the popup stops being honest, so each is checked by name.
+const REQUIRED_BEATS = ["9 minutes", "take 47", "99% for 12", "40 unsaved tabs"];
+
+function fail(reason: string): never {
+  throw new Error(reason);
+}
+
 function verifyLine(line: string): void {
+  // Pass 1 — shape: count code points, not UTF-16 units, so the em dash
+  // and any future wide character are measured the way the gate sees them.
   const chars = [...line].length;
-  if (chars < 1 || chars > 199) {
-    throw new Error(`entry must be 1-199 characters, got ${chars}`);
+  if (chars < MIN_CHARS || chars > MAX_CHARS) {
+    fail(`entry must be 1-199 characters, got ${chars}`);
   }
-  if (line.includes("\n") || line.trim().length === 0) {
-    throw new Error("entry must be a single non-blank line");
+  // Pass 2 — layout: one line only, and it must say something.
+  const isBlank = line.trim().length === 0;
+  if (line.includes("\n") || isBlank) {
+    fail("entry must be a single non-blank line");
   }
-  // R4 (independent review): the joke is arithmetic, so pin its numbers.
-  // The 9-minute deadline must stay shorter than the 47-minute restart,
-  // and the 12-minute loiter at 99% must fit inside that restart; the
-  // 40 unsaved tabs are the loss the popup cheerfully promises. If any
-  // element is edited away, fail loudly instead of shipping a weaker line.
-  for (const element of ["9 minutes", "take 47", "99% for 12", "40 unsaved tabs"]) {
-    if (!line.includes(element)) {
-      throw new Error(`champion element missing: ${element}`);
-    }
+  // Pass 3 — content: every beat present, checked in order so the error
+  // names the earliest casualty of an edit.
+  const missing = REQUIRED_BEATS.find((beat) => !line.includes(beat));
+  if (missing !== undefined) {
+    fail(`champion element missing: ${missing}`);
   }
 }
 
